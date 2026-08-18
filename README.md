@@ -46,6 +46,7 @@ polydictions-os/
 ├── providers/          # API integrations
 │   ├── twitter.py      # X API v2
 │   ├── factsai.py      # FactsAI research
+│   ├── livetennis.py   # Live Tennis API research (tennis markets)
 │   ├── anthropic.py    # Claude AI
 │   └── polymarket.py   # Polymarket Gamma API
 ├── agents/             # Autonomous agents
@@ -95,6 +96,22 @@ factsai = FactsAIProvider(api_key="your_key")
 # Research a question
 facts, raw = await factsai.research("Will Trump win 2028?")
 ```
+
+### LiveTennisProvider
+Structured tennis facts for tennis markets via the [Live Tennis API](https://livetennisapi.com) (contributed and maintained by the Live Tennis API team). A drop-in research provider that mirrors `FactsAIProvider`: given a market question, it detects a two-player matchup and returns rankings/Elo, head-to-head, and live score instead of a generic web-research pass.
+
+```python
+from providers import LiveTennisProvider
+
+tennis = LiveTennisProvider(api_key="your_key")  # free key: https://livetennisapi.com/subscribe/free
+
+# Same interface as FactsAIProvider
+facts, raw = await tennis.research("Alcaraz vs Sinner")
+# ...or key on the two players directly
+facts, raw = await tennis.research_matchup("Alcaraz", "Sinner")
+```
+
+Returns `(None, None)` when the question is not a tennis matchup, so the agent falls back to `FactsAIProvider`. Player search, current ranking and live score are on the free keyed tier (30 req/min, 100/day — develop-and-test, not continuous fast polling); head-to-head requires a paid tier and is skipped gracefully otherwise. This is an optional research signal, not a settlement oracle — `polymarket.py` stays the market client.
 
 ### AnthropicProvider
 AI analysis via [Claude](https://anthropic.com)
@@ -214,6 +231,7 @@ class MyAgent(BaseAgent):
 |---------|---------|
 | X API | https://developer.x.com |
 | FactsAI | https://factsai.org |
+| Live Tennis API (optional) | https://livetennisapi.com/subscribe/free |
 | Anthropic | https://console.anthropic.com |
 
 ## License

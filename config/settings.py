@@ -31,19 +31,22 @@ def load_dotenv(env_file: str = ".env"):
 class Settings:
     """Application settings loaded from environment"""
 
-    # X API
+    # Required credentials (must precede any defaulted field on a dataclass)
     x_bearer_token: str
+    factsai_api_key: str
+    anthropic_api_key: str
+
+    # X API (optional)
     x_api_key: Optional[str] = None
     x_api_secret: Optional[str] = None
     x_access_token: Optional[str] = None
     x_access_secret: Optional[str] = None
     x_username: str = "polydagent"
 
-    # FactsAI
-    factsai_api_key: str
+    # Live Tennis API (optional — enables the tennis research provider)
+    livetennis_api_key: Optional[str] = None
 
     # Anthropic
-    anthropic_api_key: str
     anthropic_model: str = "claude-3-haiku-20240307"
 
     # Agent settings
@@ -74,6 +77,9 @@ class Settings:
 
             # FactsAI
             factsai_api_key=os.environ["FACTSAI_API_KEY"],
+
+            # Live Tennis API (optional)
+            livetennis_api_key=os.environ.get("LIVETENNIS_API_KEY"),
 
             # Anthropic
             anthropic_api_key=os.environ["ANTHROPIC_API_KEY"],

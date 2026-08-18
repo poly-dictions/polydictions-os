@@ -20,7 +20,12 @@ from pathlib import Path
 # Add parent directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from providers import PolymarketProvider, FactsAIProvider, AnthropicProvider
+from providers import (
+    PolymarketProvider,
+    FactsAIProvider,
+    LiveTennisProvider,
+    AnthropicProvider,
+)
 from agents import AnalysisAgent
 from config import Settings
 
@@ -44,6 +49,16 @@ async def main():
     anthropic = AnthropicProvider(
         api_key=settings.anthropic_api_key,
         model=settings.anthropic_model
+    )
+
+    # Optional: Live Tennis API research provider (tennis markets only).
+    # When a market question is a tennis matchup, this supplies structured
+    # facts (rankings/Elo, head-to-head, live score) instead of a generic
+    # web-research pass. Enabled only when LIVETENNIS_API_KEY is set.
+    livetennis = (
+        LiveTennisProvider(api_key=settings.livetennis_api_key)
+        if settings.livetennis_api_key
+        else None
     )
 
     # Create agent
@@ -76,8 +91,16 @@ async def main():
         print(f"Volume: {volume}")
         print("-" * 50)
 
-        # Analyze
-        result = await agent.analyze_market(market)
+        # For tennis markets, prefer structured Live Tennis facts as the
+        # research context; fall back to the default (FactsAI) otherwise.
+        research = None
+        if livetennis:
+            research = await livetennis.get_market_context(title)
+            if research:
+                print("Using Live Tennis API research for this market")
+
+        # Analyze (research=None lets the agent fetch its default research)
+        result = await agent.analyze_market(market, research=research)
 
         if result.get("error"):
             print(f"Error: {result['error']}")
